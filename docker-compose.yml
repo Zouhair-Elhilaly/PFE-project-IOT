@@ -1,0 +1,46 @@
+version: "3.9"
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "YourStrong!Passw0rd"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:sqlserver://db:1433;databaseName=attendance_db;encrypt=true;trustServerCertificate=true"
+      SPRING_DATASOURCE_USERNAME: "sa"
+      SPRING_DATASOURCE_PASSWORD: "YourStrong!Passw0rd"
+      JWT_SECRET: "change-me-in-prod-please-change-me"
+      IOT_API_KEY: "dev-iot-key"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+
+  iot-gateway:
+    build:
+      context: ./iot-gateway
+    environment:
+      BACKEND_BASE_URL: "http://backend:8080"
+      IOT_API_KEY: "dev-iot-key"
+      PORT: "3000"
+      # MQTT_URL / MQTT_TOPIC are optional; you can use HTTP POST /events instead
+    ports:
+      - "3000:3000"
+    volumes:
+      - iot_data:/data
+    depends_on:
+      - backend
+
+volumes:
+  mssql_data:
+  iot_data:
+
